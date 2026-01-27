@@ -64,6 +64,7 @@ program
       workspaceId,
       teamId: process.env.CLICKUP_TEAM_ID,
       userId: process.env.CLICKUP_USER_ID,
+      defaultSpaceId: process.env.CLICKUP_DEFAULT_SPACE_ID,
     });
   });
 

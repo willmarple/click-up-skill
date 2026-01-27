@@ -1,6 +1,6 @@
 # ClickUp CLI Skill
 
-A command-line tool for managing ClickUp tasks and time entries, built as a Claude Code skill for the TCG team.
+A command-line tool for managing ClickUp tasks and time entries, built as a Claude Code skill.
 
 ## Why This Exists
 
@@ -27,6 +27,7 @@ cp .env.example .env
 #    - CLICKUP_WORKSPACE_ID: From your ClickUp URL (app.clickup.com/WORKSPACE_ID/home)
 #    - CLICKUP_USER_ID: Your user ID (embedded in your API token after pk_)
 #    - CLICKUP_TEAM_ID: Usually same as workspace ID
+#    - CLICKUP_DEFAULT_SPACE_ID: (optional) Scope searches to a specific space
 
 # 4. Verify setup
 npm run dev -- config show
@@ -42,14 +43,26 @@ npm run dev -- time list
 
 ### Tasks
 ```bash
-# Search tasks
+# Search tasks (scoped to default space if configured)
 npm run dev -- tasks search "billing" --assignee me --table
 
-# Get task details with comments and subtasks
-npm run dev -- tasks get TCG-4752 --full
+# Search subtasks of a specific parent
+npm run dev -- tasks search "" --parent PROJ-100
+
+# Get task details with comments and subtasks (works with custom IDs like ABC-1234)
+npm run dev -- tasks get PROJ-123 --full
+
+# List all tasks in a specific list
+npm run dev -- tasks list --list "Sprint Backlog" --subtasks
+
+# List only subtasks of a parent in a list
+npm run dev -- tasks list --list "Sprint Backlog" --parent PROJ-100
+
+# Show task hierarchy (parents and children)
+npm run dev -- tasks tree PROJ-123
 
 # Update task status
-npm run dev -- tasks update TCG-4752 --status "complete"
+npm run dev -- tasks update PROJ-123 --status "complete"
 
 # Create a task
 npm run dev -- tasks create "New feature" --list "Sprint 13" --priority high
@@ -64,7 +77,7 @@ npm run dev -- time list
 npm run dev -- time report
 
 # Add time entry
-npm run dev -- time add TCG-4752 --duration "2h 30m" --date "2026-01-20"
+npm run dev -- time add PROJ-123 --duration "2h 30m" --date "2026-01-20"
 
 # Move entry to different date (fixes wrong date)
 npm run dev -- time move <entry_id> --to "2026-01-21"

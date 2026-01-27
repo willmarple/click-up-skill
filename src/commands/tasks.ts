@@ -16,25 +16,35 @@ import type { Task } from '../types/clickup.js';
 export function createTasksCommand(): Command {
   const tasks = new Command('tasks').description('Manage ClickUp tasks');
 
-  // Search tasks
+  // List tasks in a specific list
   tasks
-    .command('search [query]')
-    .description('Search for tasks')
+    .command('list')
+    .description('List all tasks in a specific list')
+    .requiredOption('-l, --list <list>', 'List name or ID (required)')
     .option('-s, --status <status>', 'Filter by status')
     .option('-a, --assignee <assignee>', 'Filter by assignee (use "me" for yourself)')
-    .option('-l, --list <list>', 'Filter by list name')
-    .option('--space <space>', 'Filter by space ID')
-    .option('--include-subtasks', 'Include subtasks in results')
+    .option('--subtasks', 'Include subtasks in results')
     .option('--include-closed', 'Include closed tasks')
+    .option('--parent <taskId>', 'Filter to only show subtasks of this parent')
     .option('-t, --table', 'Output as table')
     .option('--json', 'Output as JSON')
-    .option('-p, --page <number>', 'Page number', '0')
-    .action(async (query: string | undefined, options) => {
-      const spinner = ora('Searching tasks...').start();
+    .action(async (options) => {
+      const spinner = ora('Fetching tasks from list...').start();
 
       try {
         const client = getClient();
         const config = (client as unknown as { config: { workspaceId: string; userId?: string } }).config;
+
+        // Resolve list
+        let listId = options.list;
+        if (!/^\d+$/.test(listId)) {
+          const list = await client.findListByName(options.list);
+          if (!list) {
+            spinner.fail(`List "${options.list}" not found`);
+            return;
+          }
+          listId = list.id;
+        }
 
         // Resolve assignee
         let assigneeIds: string[] | undefined;
@@ -49,6 +59,86 @@ export function createTasksCommand(): Command {
           }
         }
 
+        // Resolve parent task ID if provided
+        let parentId: string | undefined;
+        if (options.parent) {
+          parentId = await client.resolveTaskId(options.parent);
+        }
+
+        const tasks = await client.getListTasks(listId, {
+          statuses: options.status ? [options.status] : undefined,
+          assignees: assigneeIds,
+          includeClosed: options.includeClosed,
+          includeSubtasks: options.subtasks,
+          parentId,
+        });
+
+        spinner.stop();
+
+        if (tasks.length === 0) {
+          info('No tasks found in this list.');
+          return;
+        }
+
+        if (options.json) {
+          console.log(JSON.stringify(tasks, null, 2));
+        } else if (options.table) {
+          console.log(formatTasksTable(tasks));
+        } else {
+          console.log(`Found ${tasks.length} task(s) in list:\n`);
+          for (const task of tasks) {
+            const id = task.custom_id || task.id;
+            const status = task.status.status;
+            const parent = task.parent ? ` (subtask of ${task.parent})` : '';
+            console.log(`  ${id}: ${task.name} [${status}]${parent}`);
+          }
+        }
+      } catch (err) {
+        spinner.fail('Failed to list tasks');
+        error(err instanceof Error ? err.message : String(err));
+      }
+    });
+
+  // Search tasks
+  tasks
+    .command('search [query]')
+    .description('Search for tasks')
+    .option('-s, --status <status>', 'Filter by status')
+    .option('-a, --assignee <assignee>', 'Filter by assignee (use "me" for yourself)')
+    .option('-l, --list <list>', 'Filter by list name')
+    .option('--space <space>', 'Filter by space ID')
+    .option('--parent <taskId>', 'Filter to only show subtasks of this parent')
+    .option('--include-subtasks', 'Include subtasks in results')
+    .option('--include-closed', 'Include closed tasks')
+    .option('-t, --table', 'Output as table')
+    .option('--json', 'Output as JSON')
+    .option('-p, --page <number>', 'Page number', '0')
+    .action(async (query: string | undefined, options) => {
+      const spinner = ora('Searching tasks...').start();
+
+      try {
+        const client = getClient();
+        const config = (client as unknown as { config: { workspaceId: string; userId?: string; defaultSpaceId?: string } }).config;
+
+        // Resolve assignee
+        let assigneeIds: string[] | undefined;
+        if (options.assignee) {
+          if (options.assignee.toLowerCase() === 'me' && config.userId) {
+            assigneeIds = [config.userId];
+          } else {
+            const member = await client.findMember(options.assignee);
+            if (member) {
+              assigneeIds = [member.user.id.toString()];
+            }
+          }
+        }
+
+        // Resolve parent task ID if provided
+        let parentId: string | undefined;
+        if (options.parent) {
+          parentId = await client.resolveTaskId(options.parent);
+        }
+
         // Resolve list
         let listIds: string[] | undefined;
         if (options.list) {
@@ -61,15 +151,47 @@ export function createTasksCommand(): Command {
           }
         }
 
-        const tasks = await client.searchTasks(config.workspaceId, query || '', {
-          statuses: options.status ? [options.status] : undefined,
-          assignees: assigneeIds,
-          listIds,
-          spaceIds: options.space ? [options.space] : undefined,
-          includeSubtasks: options.includeSubtasks,
-          includeClosed: options.includeClosed,
-          page: parseInt(options.page, 10),
-        });
+        // Use explicit space, default space from config, or no space filter
+        const spaceIds = options.space
+          ? [options.space]
+          : config.defaultSpaceId
+            ? [config.defaultSpaceId]
+            : undefined;
+
+        let tasks: Task[];
+
+        // If parent filter is specified, get subtasks directly from the parent task
+        if (parentId) {
+          const parentTask = await client.getTask(parentId, true);
+          tasks = parentTask.subtasks || [];
+
+          // Apply additional filters client-side
+          if (options.status) {
+            tasks = tasks.filter((t) => t.status.status.toLowerCase() === options.status.toLowerCase());
+          }
+          if (assigneeIds?.length) {
+            tasks = tasks.filter((t) =>
+              t.assignees.some((a) => assigneeIds.includes(a.id.toString()))
+            );
+          }
+          if (query) {
+            const q = query.toLowerCase();
+            tasks = tasks.filter((t) =>
+              t.name.toLowerCase().includes(q) ||
+              t.custom_id?.toLowerCase().includes(q)
+            );
+          }
+        } else {
+          tasks = await client.searchTasks(config.workspaceId, query || '', {
+            statuses: options.status ? [options.status] : undefined,
+            assignees: assigneeIds,
+            listIds,
+            spaceIds,
+            includeSubtasks: options.includeSubtasks,
+            includeClosed: options.includeClosed,
+            page: parseInt(options.page, 10),
+          });
+        }
 
         spinner.stop();
 
@@ -95,10 +217,100 @@ export function createTasksCommand(): Command {
       }
     });
 
+  // Tree view of task hierarchy
+  tasks
+    .command('tree <taskId>')
+    .description('Show task hierarchy (parent chain and subtasks)')
+    .option('-d, --depth <depth>', 'Max depth for subtasks (default: 2)', '2')
+    .option('--json', 'Output as JSON')
+    .action(async (taskId: string, options) => {
+      const spinner = ora('Building task tree...').start();
+
+      try {
+        const client = getClient();
+
+        // Resolve task ID
+        const resolvedId = await client.resolveTaskId(taskId);
+
+        // Get the task with subtasks
+        const task = await client.getTask(resolvedId, true);
+
+        // Build parent chain
+        const parentChain: Array<{ id: string; custom_id?: string; name: string }> = [];
+        let currentParentId = task.parent;
+
+        while (currentParentId) {
+          try {
+            const parentTask = await client.getTask(currentParentId);
+            parentChain.unshift({
+              id: parentTask.id,
+              custom_id: parentTask.custom_id,
+              name: parentTask.name,
+            });
+            currentParentId = parentTask.parent;
+          } catch {
+            break; // Stop if we can't fetch parent
+          }
+        }
+
+        spinner.stop();
+
+        if (options.json) {
+          console.log(JSON.stringify({
+            parents: parentChain,
+            task: {
+              id: task.id,
+              custom_id: task.custom_id,
+              name: task.name,
+              status: task.status.status,
+            },
+            subtasks: task.subtasks?.map((s) => ({
+              id: s.id,
+              custom_id: s.custom_id,
+              name: s.name,
+              status: s.status.status,
+            })) || [],
+          }, null, 2));
+          return;
+        }
+
+        // Print tree view
+        console.log('\nTask Hierarchy:\n');
+
+        // Print parent chain
+        let indent = '';
+        for (const parent of parentChain) {
+          const id = parent.custom_id || parent.id;
+          console.log(`${indent}📁 ${id}: ${parent.name}`);
+          indent += '  ';
+        }
+
+        // Print current task (highlighted)
+        const taskId_display = task.custom_id || task.id;
+        console.log(`${indent}📌 ${taskId_display}: ${task.name} [${task.status.status}]`);
+
+        // Print subtasks
+        if (task.subtasks && task.subtasks.length > 0) {
+          const subtaskIndent = indent + '  ';
+          console.log(`${subtaskIndent}└─ Subtasks (${task.subtasks.length}):`);
+          for (const subtask of task.subtasks) {
+            const subId = subtask.custom_id || subtask.id;
+            const status = subtask.status.status;
+            console.log(`${subtaskIndent}   • ${subId}: ${subtask.name} [${status}]`);
+          }
+        }
+
+        console.log('');
+      } catch (err) {
+        spinner.fail('Failed to build task tree');
+        error(err instanceof Error ? err.message : String(err));
+      }
+    });
+
   // Get task details
   tasks
     .command('get <taskId>')
-    .description('Get task details by ID or custom ID (e.g., TCG-1234)')
+    .description('Get task details by ID or custom ID (e.g., ABC-1234)')
     .option('-c, --comments', 'Include comments')
     .option('-s, --subtasks', 'Include subtasks')
     .option('-f, --full', 'Include everything (comments, subtasks, attachments)')
@@ -110,7 +322,7 @@ export function createTasksCommand(): Command {
       try {
         const client = getClient();
 
-        // Resolve task ID (handles custom IDs like TCG-1234)
+        // Resolve task ID (handles custom IDs like ABC-1234)
         const resolvedId = await client.resolveTaskId(taskId);
         const task = await client.getTask(
           resolvedId,

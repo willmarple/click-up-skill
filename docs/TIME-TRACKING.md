@@ -25,7 +25,7 @@ Log time and verify totals:
 npm run dev -- time list
 
 # Add missing time
-npm run dev -- time add TCG-4752 --duration "2h" --description "Code review"
+npm run dev -- time add PROJ-123 --duration "2h" --description "Code review"
 
 # Verify total
 npm run dev -- time list  # Check total at bottom
@@ -91,9 +91,9 @@ By Task:
 ┌──────────────────────────────────────────────────┬──────────┐
 │ Task                                             │ Hours    │
 ├──────────────────────────────────────────────────┼──────────┤
-│ TCG-2990 - RBS Sprint 13 Meetings                │ 2.00     │
-│ TCG-4760 - Step 4 Manual Imports: Frontend       │ 4.50     │
-│ TCG-4752 - Billing Calculation Engine Phase 1    │ 1.50     │
+│ PROJ-100 - Sprint Planning Meetings              │ 2.00     │
+│ PROJ-101 - Frontend Implementation               │ 4.50     │
+│ PROJ-123 - Feature Development                   │ 1.50     │
 └──────────────────────────────────────────────────┴──────────┘
 
 Total: 8.00 hours
@@ -108,7 +108,7 @@ Total: 8.00 hours
 Best for when you know total time spent:
 
 ```bash
-npm run dev -- time add TCG-4752 --duration "2h 30m" --date "2026-01-20"
+npm run dev -- time add PROJ-123 --duration "2h 30m" --date "2026-01-20"
 ```
 
 ### Log by Time Range
@@ -116,7 +116,7 @@ npm run dev -- time add TCG-4752 --duration "2h 30m" --date "2026-01-20"
 Best for meetings or specific work blocks:
 
 ```bash
-npm run dev -- time add TCG-4752 \
+npm run dev -- time add PROJ-123 \
   --start "2026-01-20 10:30" \
   --end "2026-01-20 15:00" \
   --description "Frontend integration work"
@@ -128,7 +128,7 @@ Start/stop timer as you work:
 
 ```bash
 # Start working
-npm run dev -- time start TCG-4752 --description "Working on feature"
+npm run dev -- time start PROJ-123 --description "Working on feature"
 
 # Check status
 npm run dev -- time current
@@ -144,7 +144,7 @@ npm run dev -- time stop
 ### Find All Entries for a Task
 
 ```bash
-npm run dev -- time list --task TCG-4752 --start 2026-01-01 --end 2026-01-31
+npm run dev -- time list --task PROJ-123 --start 2026-01-01 --end 2026-01-31
 ```
 
 ### Export for Spreadsheet
@@ -171,11 +171,11 @@ The CLI accepts flexible duration inputs:
 
 ## Tips
 
-1. **Use custom IDs**: `TCG-4752` is easier than `86dz8kbp5`
+1. **Use custom IDs**: `PROJ-123` is easier than `86dz8kbp5`
 
 2. **Add descriptions**: Makes reports more meaningful
    ```bash
-   npm run dev -- time add TCG-4752 --duration "2h" --description "PR review and fixes"
+   npm run dev -- time add PROJ-123 --duration "2h" --description "PR review and fixes"
    ```
 
 3. **Check before submitting**: Use `time list` to verify entries before EOD

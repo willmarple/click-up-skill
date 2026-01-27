@@ -177,12 +177,14 @@ export function createConfigCommand(): Command {
       const workspaceId = process.env.CLICKUP_WORKSPACE_ID;
       const teamId = process.env.CLICKUP_TEAM_ID;
       const userId = process.env.CLICKUP_USER_ID;
+      const defaultSpaceId = process.env.CLICKUP_DEFAULT_SPACE_ID;
 
       console.log('Current Configuration:\n');
       console.log(`  API Token: ${apiToken ? chalk.green('Set') + ` (${apiToken.substring(0, 8)}...)` : chalk.red('Not set')}`);
       console.log(`  Workspace ID: ${workspaceId || chalk.red('Not set')}`);
       console.log(`  Team ID: ${teamId || chalk.dim('Not set (using workspace ID)')}`);
       console.log(`  User ID: ${userId || chalk.dim('Not set')}`);
+      console.log(`  Default Space ID: ${defaultSpaceId || chalk.dim('Not set (searches all spaces)')}`);
       console.log('');
       console.log(chalk.dim('Set these in .env or as environment variables.'));
     });

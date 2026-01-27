@@ -64,7 +64,7 @@ Common issues and solutions for the ClickUp CLI.
 
 **Solutions:**
 1. Verify task ID format:
-   - Custom ID: `TCG-4752`
+   - Custom ID: `PROJ-123`
    - Internal ID: `86dz8kbp5`
 
 2. Check task exists:
@@ -82,7 +82,7 @@ Common issues and solutions for the ClickUp CLI.
 **Cause:** Custom IDs must match exactly (case-insensitive)
 
 **Solution:**
-- Use exact format: `TCG-4752` not `tcg4752`
+- Use exact format: `PROJ-123` not `proj123`
 - Or use internal ID from task URL
 
 ---
@@ -180,7 +180,7 @@ npm run dev -- config show
 
 Use `--json` to see raw API responses:
 ```bash
-npm run dev -- tasks get TCG-4752 --json
+npm run dev -- tasks get PROJ-123 --json
 ```
 
 ### Find Your User ID

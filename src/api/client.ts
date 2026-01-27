@@ -175,6 +175,65 @@ export class ClickUpClient {
     return response.data.tasks;
   }
 
+  /**
+   * Get all tasks from a list with pagination support
+   */
+  async getListTasks(
+    listId: string,
+    options: {
+      statuses?: string[];
+      assignees?: string[];
+      includeClosed?: boolean;
+      includeSubtasks?: boolean;
+      parentId?: string;
+    } = {}
+  ): Promise<Task[]> {
+    const allTasks: Task[] = [];
+    let page = 0;
+    let hasMore = true;
+
+    while (hasMore) {
+      const params = new URLSearchParams();
+      params.set('page', page.toString());
+
+      if (options.statuses?.length) {
+        options.statuses.forEach((s) => params.append('statuses[]', s));
+      }
+      if (options.assignees?.length) {
+        options.assignees.forEach((a) => params.append('assignees[]', a));
+      }
+      if (options.includeClosed) {
+        params.set('include_closed', 'true');
+      }
+      if (options.includeSubtasks) {
+        params.set('subtasks', 'true');
+      }
+
+      const response = await this.client.get<TasksResponse>(
+        `/list/${listId}/task?${params.toString()}`
+      );
+
+      const tasks = response.data.tasks;
+      if (tasks.length === 0) {
+        hasMore = false;
+      } else {
+        // Filter by parent if specified
+        const filtered = options.parentId
+          ? tasks.filter((t) => t.parent === options.parentId)
+          : tasks;
+        allTasks.push(...filtered);
+        page++;
+
+        // ClickUp typically returns 100 per page, stop if we get less
+        if (tasks.length < 100) {
+          hasMore = false;
+        }
+      }
+    }
+
+    return allTasks;
+  }
+
   async searchTasks(
     teamId: string,
     query: string,
@@ -401,26 +460,35 @@ export class ClickUpClient {
   // ============================================
 
   /**
-   * Resolve a task ID - handles both regular IDs and custom IDs (like TCG-1234)
+   * Get a task directly by custom ID using ClickUp's custom_task_ids parameter
+   */
+  async getTaskByCustomId(customId: string): Promise<Task> {
+    const response = await this.client.get<Task>(
+      `/task/${customId}`,
+      {
+        params: {
+          custom_task_ids: true,
+          team_id: this.config.workspaceId,
+        },
+      }
+    );
+    return response.data;
+  }
+
+  /**
+   * Resolve a task ID - handles both regular IDs and custom IDs (like ABC-1234)
    */
   async resolveTaskId(taskIdOrCustomId: string): Promise<string> {
     // If it looks like a custom ID (contains letters and numbers with hyphen)
     if (/^[A-Z]+-\d+$/i.test(taskIdOrCustomId)) {
-      // Search for the task by custom ID
-      const tasks = await this.searchTasks(
-        this.config.workspaceId,
-        taskIdOrCustomId,
-        { includeClosed: true }
-      );
-
-      const task = tasks.find(
-        (t) => t.custom_id?.toLowerCase() === taskIdOrCustomId.toLowerCase()
-      );
-
-      if (!task) {
+      try {
+        // Use direct custom ID lookup (much more reliable than searching)
+        const task = await this.getTaskByCustomId(taskIdOrCustomId);
+        return task.id;
+      } catch (err) {
+        // If direct lookup fails, throw a clear error
         throw new Error(`Task with custom ID "${taskIdOrCustomId}" not found`);
       }
-      return task.id;
     }
 
     // Assume it's a regular task ID

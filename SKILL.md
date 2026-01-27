@@ -18,7 +18,7 @@ Use `/clickup` when:
 ## Quick Start
 
 ```bash
-cd /Users/will/Projects/tcg-rbs/.claude/skills/click-up-skill
+cd <skill-directory>
 
 # Setup (first time only)
 cp .env.example .env
@@ -36,10 +36,10 @@ npm run dev -- <command>
 npm run dev -- tasks search "billing" --assignee me --table
 
 # Get task details
-npm run dev -- tasks get TCG-4752 --full
+npm run dev -- tasks get PROJ-123 --full
 
 # Update task
-npm run dev -- tasks update TCG-4752 --status "complete"
+npm run dev -- tasks update PROJ-123 --status "complete"
 ```
 
 ### Time Tracking
@@ -51,7 +51,7 @@ npm run dev -- time list
 npm run dev -- time report
 
 # Add time entry
-npm run dev -- time add TCG-4752 --duration "2h 30m" --date "2026-01-20"
+npm run dev -- time add PROJ-123 --duration "2h 30m" --date "2026-01-20"
 
 # Move entry to different date
 npm run dev -- time move <entry_id> --to "2026-01-21"
@@ -66,7 +66,7 @@ npm run dev -- time delete <entry_id> --force
 ### Utilities
 ```bash
 # Find your user ID
-npm run dev -- members find "will@blackairplane"
+npm run dev -- members find "your@email.com"
 
 # List workspaces
 npm run dev -- workspaces list

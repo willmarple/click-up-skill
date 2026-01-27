@@ -5,6 +5,7 @@ export interface ClickUpConfig {
   workspaceId: string;
   teamId?: string;
   userId?: string;
+  defaultSpaceId?: string;
 }
 
 export interface User {

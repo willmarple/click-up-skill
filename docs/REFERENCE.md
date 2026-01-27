@@ -33,8 +33,8 @@ npm run dev -- tasks search "" --assignee me --status "in progress"
 Get detailed task information.
 
 ```bash
-npm run dev -- tasks get TCG-4752
-npm run dev -- tasks get TCG-4752 --full
+npm run dev -- tasks get PROJ-123
+npm run dev -- tasks get PROJ-123 --full
 npm run dev -- tasks get 86dz8kbp5  # Also works with internal IDs
 ```
 
@@ -56,7 +56,7 @@ Create a new task.
 ```bash
 npm run dev -- tasks create "New feature" --list "Sprint 13"
 npm run dev -- tasks create "Bug fix" --list "Sprint 13" --priority high --assignee me
-npm run dev -- tasks create "Subtask" --parent TCG-4752
+npm run dev -- tasks create "Subtask" --parent PROJ-123
 ```
 
 **Options:**
@@ -80,9 +80,9 @@ npm run dev -- tasks create "Subtask" --parent TCG-4752
 Update an existing task.
 
 ```bash
-npm run dev -- tasks update TCG-4752 --status "complete"
-npm run dev -- tasks update TCG-4752 --priority urgent --due "2026-01-30"
-npm run dev -- tasks update TCG-4752 --due null  # Clear due date
+npm run dev -- tasks update PROJ-123 --status "complete"
+npm run dev -- tasks update PROJ-123 --priority urgent --due "2026-01-30"
+npm run dev -- tasks update PROJ-123 --due null  # Clear due date
 ```
 
 **Options:**
@@ -104,8 +104,8 @@ npm run dev -- tasks update TCG-4752 --due null  # Clear due date
 Delete a task.
 
 ```bash
-npm run dev -- tasks delete TCG-4752          # Preview only
-npm run dev -- tasks delete TCG-4752 --force  # Actually delete
+npm run dev -- tasks delete PROJ-123          # Preview only
+npm run dev -- tasks delete PROJ-123 --force  # Actually delete
 ```
 
 **Options:**
@@ -126,7 +126,7 @@ npm run dev -- time list                           # Today
 npm run dev -- time list --date 2026-01-20         # Specific date
 npm run dev -- time list --date yesterday
 npm run dev -- time list --start 2026-01-13 --end 2026-01-19
-npm run dev -- time list --task TCG-4752           # For specific task
+npm run dev -- time list --task PROJ-123           # For specific task
 ```
 
 **Options:**
@@ -166,14 +166,14 @@ Add a time entry to a task.
 
 ```bash
 # By duration
-npm run dev -- time add TCG-4752 --duration "2h 30m"
-npm run dev -- time add TCG-4752 --duration "4h" --date "2026-01-20"
+npm run dev -- time add PROJ-123 --duration "2h 30m"
+npm run dev -- time add PROJ-123 --duration "4h" --date "2026-01-20"
 
 # By start/end times
-npm run dev -- time add TCG-4752 --start "2026-01-20 10:30" --end "2026-01-20 15:00"
+npm run dev -- time add PROJ-123 --start "2026-01-20 10:30" --end "2026-01-20 15:00"
 
 # With description
-npm run dev -- time add TCG-4752 --duration "2h" --description "Code review"
+npm run dev -- time add PROJ-123 --duration "2h" --description "Code review"
 ```
 
 **Options:**
@@ -256,8 +256,8 @@ npm run dev -- time delete <id> --force  # Actually delete
 Start a timer on a task.
 
 ```bash
-npm run dev -- time start TCG-4752
-npm run dev -- time start TCG-4752 --description "Working on feature"
+npm run dev -- time start PROJ-123
+npm run dev -- time start PROJ-123 --description "Working on feature"
 ```
 
 **Options:**
@@ -330,7 +330,7 @@ Find a member by name or email.
 
 ```bash
 npm run dev -- members find "Will"
-npm run dev -- members find "will@blackairplane.com"
+npm run dev -- members find "your@email.com"
 ```
 
 ---
@@ -373,7 +373,7 @@ Commands accept various date formats:
 
 Both formats work interchangeably:
 
-- **Custom ID**: `TCG-4752` (user-friendly)
+- **Custom ID**: `PROJ-123` (user-friendly)
 - **Internal ID**: `86dz8kbp5` (API ID)
 
 The CLI automatically resolves custom IDs to internal IDs.
